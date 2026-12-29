@@ -269,6 +269,7 @@ export class BoardUi extends Component {
 			// Just an icon, since columns are rarely added. Only an empty board spells it out.
 			const empty = !this.board.columns.length;
 			const add = el.createEl("button", empty ? { cls: "mk-add", text: t.addColumn } : { cls: "clickable-icon mk-add-column", attr: { "aria-label": t.newColumn } });
+			el.toggleClass("mk-icon-only", !empty);
 			if (!empty) setIcon(add, "plus");
 			add.addEventListener("click", () => this.startEdit({ kind: "column", column: null, draft: "" }));
 		}
@@ -381,6 +382,7 @@ export class BoardUi extends Component {
 
 	private renderInput(parent: HTMLElement, placeholder: string) {
 		const edit = this.edit!;
+		parent.addClass("mk-editing");
 		const input = parent.createEl("textarea", { cls: "mk-input", attr: { placeholder, rows: "1" } });
 		input.value = edit.draft;
 		input.addEventListener("input", () => {

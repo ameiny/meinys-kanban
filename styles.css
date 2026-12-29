@@ -31,11 +31,10 @@ button.mk-add:hover { background: var(--background-modifier-hover); color: var(-
 /* Same border and text position as the cards above */
 .mk-column-foot > button.mk-add { height: auto; padding: 5px 10px; border: 1px solid var(--background-modifier-border-hover); border-radius: var(--radius-s); font-size: calc(var(--font-ui-medium) - 1px); }
 /* An icon next to the last column; it makes room when a name is entered */
-.mk-new-column:has(> .mk-add-column) { flex: 0 0 28px; width: 28px; }
+.mk-new-column.mk-icon-only { flex: 0 0 28px; width: 28px; }
 button.mk-add-column { width: 28px; height: 28px; padding: 0; justify-content: center; }
 textarea.mk-input { flex: 1; height: var(--mk-input-height, auto); width: 100%; min-height: 0; max-height: 50vh; resize: none; user-select: text; -webkit-user-select: text; cursor: text; }
-.mk-card:has(> .mk-input), .mk-column-foot:has(.mk-done) { flex-direction: column; align-items: stretch; }
-.mk-card:has(> .mk-input) { padding: 6px; }
+.mk-card.mk-editing { flex-direction: column; align-items: stretch; padding: 6px; }
 .mk-done { margin-top: 6px; }
 .mk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
 .mk-priority, button.mk-group { height: auto; padding: 1px 7px; border: none; border-radius: var(--radius-l); box-shadow: none; font-size: var(--font-ui-smaller); line-height: 1.5; }
@@ -86,9 +85,9 @@ button.mk-add.mk-add-subtask { width: calc(100% + 8px); height: auto; margin: 8p
 .mk-embedded .mk-board { height: auto; padding: 4px 0 8px; }
 .mk-embedded .mk-columns { height: auto; flex: 1 0 auto; }
 .mk-embedded .mk-column { flex: 1 0 168px; width: 168px; max-height: 60vh; }
-.mk-embedded .mk-new-column:has(> .mk-input) { flex-basis: 180px; }
+.mk-embedded .mk-new-column.mk-editing { flex-basis: 180px; }
 /* Obsidian's button for editing the code block would cover the icon at the top right */
-.cm-embed-block:has(.block-language-kanban) > :is(.embed-actions, .edit-block-button) { top: auto; bottom: 4px; }
+.cm-embed-block > .block-language-kanban ~ :is(.embed-actions, .edit-block-button) { top: auto; bottom: 4px; }
 
 @media (hover: hover) {
 	.mk-card .mk-menu { opacity: 0; }
