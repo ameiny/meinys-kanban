@@ -24,21 +24,49 @@ Die Schalter heißen hier wie in der englischen Oberfläche, auf Deutsch sind si
 
 | Aktion | So geht's |
 | --- | --- |
-| Neues Board | Kanban-Icon links, Befehlspalette ("Create new board") oder Rechtsklick auf einen Ordner |
+| Neues Board | Kanban-Icon links, Befehlspalette ("Neues Board erstellen") oder Rechtsklick auf einen Ordner |
 | Board umbenennen | wie jede andere Notiz |
-| Neue Karte | "+ Card" unter der Spalte |
+| Neue Karte | "+ Karte" unter der Spalte |
 | Karte bearbeiten | Karte anklicken |
-| Speichern | Enter, auf dem Handy "Done" |
+| Speichern | Enter, auf dem Handy "Fertig" |
 | Neue Zeile | Shift+Enter, auf dem Handy Enter |
 | Abbrechen | Esc |
 | Karte verschieben | ziehen (auf dem Handy vorher kurz halten) oder über das Drei-Punkte-Menü |
-| Checkbox, Löschen | Drei-Punkte-Menü der Karte |
+| Löschen | Drei-Punkte-Menü der Karte |
+| Priorität | Drei-Punkte-Menü der Karte > Priorität |
+| Teilaufgaben | Drei-Punkte-Menü der Karte > Teilaufgabe hinzufügen, Enter legt gleich die nächste an |
+| Teilaufgabe ändern | anklicken zum Bearbeiten, Kreuz zum Löschen. Umsortieren geht über das Bearbeiten der ganzen Karte |
+| Tags | Drei-Punkte-Menü der Karte > Tags, mehrere sind möglich |
+| Tag hervorheben | auf den Tag in einer Karte klicken, nochmal klicken hebt es auf |
+| Sortieren | Drei-Punkte-Menü der Spalte, nach Priorität oder Tag |
+| Farbe einer Spalte | Drei-Punkte-Menü der Spalte > Farbe |
 | Spalte umbenennen, verschieben, löschen | Drei-Punkte-Menü der Spalte, Verschieben auch per Ziehen am Titel |
-| Als Markdown ansehen | Datei-Icon oben rechts, zurück über den Befehl "Toggle between board and Markdown" |
+| Als Markdown ansehen | Datei-Icon oben rechts, zurück über den Befehl "Zwischen Board und Markdown wechseln" |
+
+Das Plugin nutzt die Sprache von Obsidian: Deutsch, sonst Englisch.
 
 In Karten funktioniert normales Markdown, auch Links wie `[[Notiz]]`.
 
 Bearbeite dasselbe Board möglichst nicht offline auf zwei Geräten gleichzeitig. Sonst muss Sync die Änderungen zusammenführen, und das Ergebnis kann durcheinander geraten.
+
+## Boards in anderen Notizen
+
+Beide Varianten lassen sich direkt in der Notiz bearbeiten:
+
+- **Vorhandenes Board einbetten:** `![[Kanban]]`. Änderungen landen in der Board-Datei.
+- **Board direkt in der Notiz:** Befehl "Board in Notiz einfügen" oder von Hand einen Codeblock mit der Sprache `kanban` anlegen. Ein leerer Block startet mit den drei Standardspalten.
+
+````markdown
+```kanban
+## Offen %%blue%%
+
+- Eine Karte
+
+## Erledigt %%green%%
+```
+````
+
+Karten lassen sich nur innerhalb eines Boards ziehen, nicht von einem Board ins andere.
 
 ## Dateiformat
 
@@ -53,11 +81,13 @@ kanban: true
 
 - Eine Karte
 - [ ] Eine Karte mit Checkbox
+- Eine wichtige Karte ⏫ #arbeit
+	- [ ] Eine Teilaufgabe
 
 ## Erledigt
 ```
 
-`##` ist eine Spalte, ein Listenpunkt eine Karte. Ohne das Plugin bleiben die Dateien ganz normal lesbar.
+`##` ist eine Spalte, ein Listenpunkt eine Karte. Priorität (⏫ hoch, ⏺️ mittel, 🔽 niedrig) und Tags (`#tag`) stehen am Ende der ersten Zeile, du kannst sie also auch einfach mittippen. Die Farbe einer Spalte steht als Kommentar hinter dem Titel, zum Beispiel `## Offen %%blue%%`, und ist in der Leseansicht unsichtbar. Möglich sind `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`. Ohne das Plugin bleiben die Dateien ganz normal lesbar.
 
 ## Update installieren
 

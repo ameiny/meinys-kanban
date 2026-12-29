@@ -6,25 +6,91 @@
 .mk-column-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px 12px; cursor: grab; user-select: none; -webkit-user-select: none; }
 .mk-column-title { flex: 1; min-width: 0; font-weight: var(--font-semibold); overflow-wrap: anywhere; }
 .mk-count { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.mk-cards { flex: 1 1 auto; min-height: 24px; overflow-y: auto; padding: 4px 8px; }
-.mk-card { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; padding: 8px 4px 8px 10px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mk-cards { flex: 1 1 auto; overflow-y: auto; padding: 4px 8px 0; }
+/* Empty columns: the button sits where the first card would be, the area for dropping cards lies behind it */
+.mk-cards:empty { min-height: 44px; margin-bottom: -40px; }
+.mk-column:not([data-color]) > .mk-column-head { padding-top: 9px; } /* colored columns have a 1px thicker border */
+.mk-card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin-bottom: 6px; padding: 8px 4px 8px 10px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mk-card:hover { border-color: var(--background-modifier-border-hover); }
-.mk-card-body { flex: 1; min-width: 0; font-size: var(--font-ui-medium); overflow-wrap: anywhere; }
+.mk-card-main { flex: 1; min-width: 0; min-height: 1.4em; }
+.mk-card-body { font-size: var(--font-ui-medium); overflow-wrap: anywhere; }
 .mk-card-body > :first-child { margin-top: 0; }
 .mk-card-body > :last-child { margin-bottom: 0; }
 .mk-card-body input[type="checkbox"] { pointer-events: none; }
-.mk-check { flex: none; margin: 4px 0 0; }
-.mk-is-done .mk-card-body { color: var(--text-faint); text-decoration: line-through; }
+.mk-check { flex: none; }
+.mk-card { --mk-title-line: 22px; }
+.mk-card > input.mk-check { margin: calc((var(--mk-title-line) - var(--checkbox-size)) / 2) 4px 0 0; }
+.mk-card-main > .mk-card-body > p { line-height: var(--mk-title-line); }
+.mk-is-done > .mk-card-body, .mk-is-done > .mk-card-main > .mk-card-body { color: var(--text-faint); text-decoration: line-through; }
 .mk-menu { flex: none; padding: 2px; }
 .mk-ghost { opacity: 0.4; }
-.mk-column-foot { padding: 4px 8px 8px; }
+.mk-column-foot { position: relative; padding: 0 8px 8px; }
+.mk-dragging .mk-column-foot { pointer-events: none; }
 button.mk-add { width: 100%; justify-content: flex-start; background: transparent; box-shadow: none; color: var(--text-muted); }
 button.mk-add:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+/* Same border and text position as the cards above */
+.mk-column-foot > button.mk-add { height: auto; padding: 5px 10px; border: 1px solid var(--background-modifier-border-hover); border-radius: var(--radius-s); font-size: calc(var(--font-ui-medium) - 1px); }
+/* An icon next to the last column; it makes room when a name is entered */
+.mk-new-column:has(> .mk-add-column) { flex: 0 0 28px; width: 28px; }
+button.mk-add-column { width: 28px; height: 28px; padding: 0; justify-content: center; }
 textarea.mk-input { flex: 1; height: var(--mk-input-height, auto); width: 100%; min-height: 0; max-height: 50vh; resize: none; user-select: text; -webkit-user-select: text; cursor: text; }
-.mk-card:has(.mk-input), .mk-column-foot:has(.mk-done) { flex-direction: column; align-items: stretch; }
-.mk-card:has(.mk-input) { padding: 6px; }
+.mk-card:has(> .mk-input), .mk-column-foot:has(.mk-done) { flex-direction: column; align-items: stretch; }
+.mk-card:has(> .mk-input) { padding: 6px; }
 .mk-done { margin-top: 6px; }
+.mk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.mk-priority, button.mk-group { height: auto; padding: 1px 7px; border: none; border-radius: var(--radius-l); box-shadow: none; font-size: var(--font-ui-smaller); line-height: 1.5; }
+.mk-priority { background: rgba(var(--mk-rgb), 0.15); color: var(--text-normal); }
+button.mk-group { background: var(--background-modifier-hover); color: var(--text-muted); cursor: pointer; }
+button.mk-group:hover { background: var(--background-modifier-border-hover); color: var(--text-normal); }
+button.mk-group.is-active { outline: 1px solid var(--text-muted); color: var(--text-normal); }
+.mk-dimmed { opacity: 0.3; }
+
+/* Subtasks */
+.mk-subtasks { flex: 0 0 100%; box-sizing: border-box; min-width: 0; padding: 4px 6px 0 0; } /* the card itself has 6px less padding on the right */
+.mk-subtasks::before { content: ""; display: block; margin-bottom: 8px; border-top: 1px solid var(--background-modifier-border); }
+.mk-progress { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mk-progress-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--background-modifier-border); overflow: hidden; }
+.mk-progress-bar > div { width: var(--mk-progress, 0); height: 100%; background: var(--text-muted); }
+.mk-subtask { --mk-line: 20px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; padding: 2px 0; }
+.mk-subtask > input.mk-check { margin: calc((var(--mk-line) - var(--checkbox-size)) / 2) 0 0; }
+.mk-subtask > .mk-card-body { --p-spacing: 4px; flex: 1; min-height: var(--mk-line); font-size: var(--font-ui-small); line-height: var(--mk-line); cursor: text; }
+.mk-subtask > .mk-card-body p { line-height: inherit; }
+/* Padding and border reach outside, so the text stays in place when editing starts */
+.mk-subtask > textarea.mk-input { flex: 1; width: auto; min-width: 0; margin: -3px 0 -3px -5px; padding: 2px 4px; border-width: 1px; font-size: var(--font-ui-small); line-height: var(--mk-line); }
+.mk-subtask > .mk-menu { --icon-size: 14px; height: var(--mk-line); }
+button.mk-add.mk-add-subtask { width: calc(100% + 8px); height: auto; margin: 8px -4px 0; padding: 3px 4px; font-size: var(--font-ui-smaller); }
+
+/* Colors: columns by the dot in their title, cards by priority */
+.mk-column[data-color="red"], .mk-dot[data-color="red"], .mk-card[data-priority="high"] { --mk-rgb: var(--color-red-rgb); }
+.mk-column[data-color="orange"], .mk-dot[data-color="orange"], .mk-card[data-priority="medium"] { --mk-rgb: var(--color-orange-rgb); }
+.mk-column[data-color="yellow"], .mk-dot[data-color="yellow"] { --mk-rgb: var(--color-yellow-rgb); }
+.mk-column[data-color="green"], .mk-dot[data-color="green"] { --mk-rgb: var(--color-green-rgb); }
+.mk-column[data-color="blue"], .mk-dot[data-color="blue"], .mk-card[data-priority="low"] { --mk-rgb: var(--color-blue-rgb); }
+.mk-column[data-color="purple"], .mk-dot[data-color="purple"] { --mk-rgb: var(--color-purple-rgb); }
+.mk-column[data-color="cyan"], .mk-dot[data-color="cyan"] { --mk-rgb: var(--color-cyan-rgb); }
+.mk-column[data-color="pink"], .mk-dot[data-color="pink"] { --mk-rgb: var(--color-pink-rgb); }
+.mk-column[data-color="brown"], .mk-dot[data-color="brown"] { --mk-rgb: 150, 98, 62; }
+.mk-column[data-color="gray"], .mk-dot[data-color="gray"] { --mk-rgb: 140, 140, 140; }
+.mk-column[data-color="white"], .mk-dot[data-color="white"] { --mk-rgb: 240, 240, 240; }
+.mk-column[data-color="black"], .mk-dot[data-color="black"] { --mk-rgb: 20, 20, 20; }
+.mk-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--mk-rgb)); box-shadow: 0 0 0 1px var(--background-modifier-border-hover); }
+.menu-item .mk-dot { display: inline-block; margin-inline-end: 8px; vertical-align: -1px; }
+.mk-column[data-color] { border-top: 2px solid rgba(var(--mk-rgb), 0.7); }
+.mk-card[data-priority] { border-left: 3px solid rgb(var(--mk-rgb)); }
+
+/* Inside notes */
+.mk-embed, .mk-embedded.block-language-kanban { display: block; padding: 8px 12px; background: var(--background-primary); border: 1px solid var(--background-modifier-border-hover); border-radius: var(--radius-m); }
+.mk-embed { margin: 1em 0; }
+.mk-embed-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--background-modifier-border); }
+.mk-embed-title { font-weight: var(--font-semibold); }
+.mk-embedded .mk-board { height: auto; padding: 4px 0 8px; }
+.mk-embedded .mk-columns { height: auto; flex: 1 0 auto; }
+.mk-embedded .mk-column { flex: 1 0 168px; width: 168px; max-height: 60vh; }
+.mk-embedded .mk-new-column:has(> .mk-input) { flex-basis: 180px; }
+/* Obsidian's button for editing the code block would cover the icon at the top right */
+.cm-embed-block:has(.block-language-kanban) > :is(.embed-actions, .edit-block-button) { top: auto; bottom: 4px; }
+
 @media (hover: hover) {
 	.mk-card .mk-menu { opacity: 0; }
-	.mk-card:hover .mk-menu { opacity: 1; }
+	.mk-card:hover > .mk-menu, .mk-subtask:hover > .mk-menu { opacity: 1; }
 }

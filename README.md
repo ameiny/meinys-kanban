@@ -5,6 +5,10 @@ Simple Kanban boards for [Obsidian](https://obsidian.md), stored as plain Markdo
 - Add, edit, rename and delete columns and cards
 - Drag and drop cards and columns, with touch support
 - Markdown in cards, including `[[links]]`, nested lists and checkboxes
+- Subtasks with progress on every card
+- Priorities and tags for cards, colors for columns
+- Use boards inside other notes, fully editable
+- English and German
 - Your boards stay readable without the plugin
 - No network access, no telemetry
 
@@ -20,13 +24,33 @@ Create a board with the Kanban icon in the ribbon, the command **Create new boar
 | New line | `Shift+Enter`, or `Enter` on mobile |
 | Cancel | `Esc` |
 | Move a card | Drag it (hold briefly on mobile), or use its menu |
-| Checkbox, delete | Card menu |
+| Delete | Card menu |
+| Add subtasks | Card menu, `Enter` adds another one |
+| Priority, tags | Card menu |
+| Highlight a tag | Click the tag on a card |
+| Sort by priority or tag, color | Column menu |
 | Rename, move or delete a column | Column menu, or drag its header to move it |
 | View as Markdown | File icon in the top right, or the command **Toggle between board and Markdown** |
 
+## Boards inside notes
+
+Embed an existing board with `![[My board]]`, or put a board right into a note with the command **Insert board into note**:
+
+````markdown
+```kanban
+## To do %%blue%%
+
+- A card
+
+## Done %%green%%
+```
+````
+
+Both can be edited in place.
+
 ## File format
 
-Any note with `kanban: true` in its properties opens as a board. Each `##` heading is a column, each list item is a card.
+Any note with `kanban: true` in its properties opens as a board. Each `##` heading is a column, each list item is a card. Priority (⏫ high, ⏺️ medium, 🔽 low) and tags (`#tag`) go at the end of a card's first line. The color of a column is a comment after its title, for example `## To do %%blue%%`, which is invisible in reading view. Available: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`.
 
 ```markdown
 ---
@@ -37,6 +61,8 @@ kanban: true
 
 - A card
 - [ ] A card with a checkbox
+- An important card ⏫ #work
+	- [ ] A subtask
 
 ## Done
 ```

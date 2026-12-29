@@ -1,5 +1,7 @@
 import { MarkdownView, Notice, normalizePath, Plugin, TAbstractFile, TFile, TFolder, ViewState, WorkspaceLeaf } from "obsidian";
-import { isBoard, NEW_BOARD } from "./board";
+import { isBoard, newBoard, newColumns } from "./board";
+import { registerCodeBlocks, registerEmbeds } from "./embed";
+import { defaultColumns, t } from "./i18n";
 import { BoardView, VIEW_TYPE } from "./view";
 
 export default class MeinysKanban extends Plugin {
@@ -9,11 +11,11 @@ export default class MeinysKanban extends Plugin {
 
 	async onload() {
 		this.registerView(VIEW_TYPE, (leaf) => new BoardView(leaf, (l, path) => this.showMarkdown(l, path)));
-		this.addRibbonIcon("square-kanban", "New Kanban board", () => void this.create());
-		this.addCommand({ id: "create", name: "Create new board", callback: () => void this.create() });
+		this.addRibbonIcon("square-kanban", t.newBoard, () => void this.create());
+		this.addCommand({ id: "create", name: t.cmdCreate, callback: () => void this.create() });
 		this.addCommand({
 			id: "toggle",
-			name: "Toggle between board and Markdown",
+			name: t.cmdToggle,
 			checkCallback: (checking) => {
 				const board = this.app.workspace.getActiveViewOfType(BoardView);
 				const md = this.app.workspace.getActiveViewOfType(MarkdownView);
@@ -28,12 +30,23 @@ export default class MeinysKanban extends Plugin {
 				return false;
 			},
 		});
+		this.addCommand({
+			id: "insert",
+			name: t.cmdInsert,
+			editorCallback: (editor) => {
+				const { line, ch } = editor.getCursor();
+				const before = editor.getLine(line).slice(0, ch).trim() ? "\n\n" : "";
+				editor.replaceSelection(`${before}\`\`\`kanban\n${newColumns(defaultColumns())}\`\`\`\n\n`);
+			},
+		});
+		registerCodeBlocks(this);
+		registerEmbeds(this);
 		this.registerEvent(this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
 			if (file instanceof TFolder) {
-				menu.addItem((i) => i.setTitle("New Kanban board").setIcon("square-kanban").setSection("action-primary")
+				menu.addItem((i) => i.setTitle(t.newBoard).setIcon("square-kanban").setSection("action-primary")
 					.onClick(() => void this.create(file)));
 			} else if (leaf?.view instanceof MarkdownView && file instanceof TFile && isBoard(leaf.view.getViewData())) {
-				menu.addItem((i) => i.setTitle("Open as board").setIcon("square-kanban").setSection("pane")
+				menu.addItem((i) => i.setTitle(t.openAsBoard).setIcon("square-kanban").setSection("pane")
 					.onClick(() => void this.showBoard(leaf, file.path)));
 			}
 		}));
@@ -90,11 +103,11 @@ export default class MeinysKanban extends Plugin {
 				path = normalizePath(`${parent.path}/Kanban${n ? ` ${n}` : ""}.md`);
 				n++;
 			} while (this.app.vault.getAbstractFileByPath(path));
-			const file = await this.app.vault.create(path, NEW_BOARD);
+			const file = await this.app.vault.create(path, newBoard(defaultColumns()));
 			await this.app.workspace.getLeaf("tab").setViewState({ type: VIEW_TYPE, state: { file: file.path }, active: true });
 		} catch (e) {
 			console.error(e);
-			new Notice("Could not create board: " + (e instanceof Error ? e.message : String(e)));
+			new Notice(t.createFailed + (e instanceof Error ? e.message : String(e)));
 		}
 	}
 }
