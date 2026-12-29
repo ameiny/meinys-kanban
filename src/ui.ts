@@ -1,9 +1,9 @@
 import { App, Component, Keymap, MarkdownRenderer, Menu, Modal, Platform, setIcon, Setting } from "obsidian";
-import Sortable from "sortablejs";
 import {
 	addSubtask, Board, Card, changeSubtask, Color, colorOf, COLORS, Column, Meta, newCard, parse, PRIORITIES, readMeta, readSubtasks, serialize, sortCards, Subtask, toGroup, withColor, withoutColor, writeMeta,
 } from "./board";
 import { t } from "./i18n";
+import Sortable from "./sortable";
 
 /** What is being edited. card === null: new card; column === null: new column; index === null: new subtask */
 type Edit =
