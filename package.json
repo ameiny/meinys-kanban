@@ -1,0 +1,24 @@
+{
+  "name": "meinys-kanban",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/main.ts --bundle --external:obsidian --external:electron --format=cjs --target=es2020 --minify --outfile=main.js",
+    "test": "esbuild src/board.test.ts --bundle --platform=node --outfile=.test/board.test.js && node --test .test/board.test.js",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/sortablejs": "^1.15.9",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "obsidian": "^1.16.0",
+    "sortablejs": "^1.15.7",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0"
+  },
+  "license": "MIT",
+  "description": "Simple Kanban boards stored as plain Markdown files.",
+  "author": "Meiny"
+}

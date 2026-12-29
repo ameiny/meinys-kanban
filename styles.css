@@ -1,0 +1,30 @@
+.view-content.meinys-kanban { padding: 0; overflow: hidden; }
+.mk-board { display: flex; align-items: flex-start; gap: 12px; height: 100%; padding: 16px; overflow-x: auto; }
+.mk-columns { display: flex; align-items: flex-start; gap: 12px; height: 100%; }
+.mk-column, .mk-new-column { flex: 0 0 280px; width: 280px; }
+.mk-column { display: flex; flex-direction: column; max-height: 100%; background: var(--background-secondary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
+.mk-column-head { display: flex; align-items: center; gap: 6px; padding: 8px 8px 4px 12px; cursor: grab; user-select: none; -webkit-user-select: none; }
+.mk-column-title { flex: 1; min-width: 0; font-weight: var(--font-semibold); overflow-wrap: anywhere; }
+.mk-count { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mk-cards { flex: 1 1 auto; min-height: 24px; overflow-y: auto; padding: 4px 8px; }
+.mk-card { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; padding: 8px 4px 8px 10px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mk-card:hover { border-color: var(--background-modifier-border-hover); }
+.mk-card-body { flex: 1; min-width: 0; font-size: var(--font-ui-medium); overflow-wrap: anywhere; }
+.mk-card-body > :first-child { margin-top: 0; }
+.mk-card-body > :last-child { margin-bottom: 0; }
+.mk-card-body input[type="checkbox"] { pointer-events: none; }
+.mk-check { flex: none; margin: 4px 0 0; }
+.mk-is-done .mk-card-body { color: var(--text-faint); text-decoration: line-through; }
+.mk-menu { flex: none; padding: 2px; }
+.mk-ghost { opacity: 0.4; }
+.mk-column-foot { padding: 4px 8px 8px; }
+button.mk-add { width: 100%; justify-content: flex-start; background: transparent; box-shadow: none; color: var(--text-muted); }
+button.mk-add:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+textarea.mk-input { flex: 1; height: var(--mk-input-height, auto); width: 100%; min-height: 0; max-height: 50vh; resize: none; user-select: text; -webkit-user-select: text; cursor: text; }
+.mk-card:has(.mk-input), .mk-column-foot:has(.mk-done) { flex-direction: column; align-items: stretch; }
+.mk-card:has(.mk-input) { padding: 6px; }
+.mk-done { margin-top: 6px; }
+@media (hover: hover) {
+	.mk-card .mk-menu { opacity: 0; }
+	.mk-card:hover .mk-menu { opacity: 1; }
+}
