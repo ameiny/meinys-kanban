@@ -1,6 +1,6 @@
 import { App, Component, Keymap, MarkdownPostProcessorContext, MarkdownRenderChild, MarkdownView, Notice, Plugin, setIcon, TFile } from "obsidian";
 import { newColumns, replaceBlock } from "./board";
-import { defaultColumns, t } from "./i18n";
+import { t } from "./i18n";
 import { BoardUi } from "./ui";
 
 // ---------- ```kanban code blocks ----------
@@ -12,7 +12,7 @@ class BoardBlock extends MarkdownRenderChild {
 	private ui: BoardUi;
 	private queue: Promise<void> = Promise.resolve();
 
-	constructor(private app: App, el: HTMLElement, private source: string, private ctx: MarkdownPostProcessorContext) {
+	constructor(private app: App, el: HTMLElement, private source: string, private ctx: MarkdownPostProcessorContext, private columns: () => string[]) {
 		super(el);
 		el.addClass("mk-embedded");
 		this.ui = this.addChild(new BoardUi(app, el, {
@@ -28,7 +28,7 @@ class BoardBlock extends MarkdownRenderChild {
 			this.ui.takeOver(old);
 			window.requestAnimationFrame(() => this.ui.refocus()); // the element is attached only now
 		} else {
-			this.ui.setData(this.source.trim() ? this.source : newColumns(defaultColumns()), true);
+			this.ui.setData(this.source.trim() ? this.source : newColumns(this.columns()), true);
 		}
 	}
 
@@ -82,9 +82,9 @@ class BoardBlock extends MarkdownRenderChild {
 	}
 }
 
-export function registerCodeBlocks(plugin: Plugin) {
+export function registerCodeBlocks(plugin: Plugin, columns: () => string[]) {
 	plugin.registerMarkdownCodeBlockProcessor("kanban", (source, el, ctx) => {
-		ctx.addChild(new BoardBlock(plugin.app, el, source, ctx));
+		ctx.addChild(new BoardBlock(plugin.app, el, source, ctx, columns));
 	});
 }
 

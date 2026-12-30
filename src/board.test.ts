@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-	addSubtask, changeSubtask, colorOf, isBoard, newBoard, newCard, parse, readMeta, readSubtasks, replaceBlock, serialize, sortCards, toGroup, withColor, withoutColor, writeMeta,
+	addSubtask, changeSubtask, colorOf, isBoard, newBoard, newCard, newColumns, parse, readMeta, readSubtasks, replaceBlock, serialize, sortCards, toGroup, withColor, withoutColor, writeMeta,
 } from "./board";
 
 const NEW_BOARD = newBoard(["To do %%blue%%", "In progress %%yellow%%", "Done %%green%%"]);
@@ -140,4 +140,9 @@ void test("subtasks survive saving as an indented list", () => {
 	const md = serialize(b);
 	assert.ok(md.includes("- Test\n\t- [ ] T1\n\t- [ ] T2\n- Next"));
 	assert.deepEqual(parse(md), b);
+});
+
+void test("new boards leave out columns without a name", () => {
+	assert.equal(newColumns(["Offen %%orange%%", "", "%%red%%", "Done"]), "## Offen %%orange%%\n\n## Done\n");
+	assert.equal(isBoard(newBoard([])), true);
 });

@@ -2,14 +2,26 @@ import { MarkdownView, Notice, normalizePath, Plugin, TAbstractFile, TFile, TFol
 import { isBoard, newBoard, newColumns } from "./board";
 import { registerCodeBlocks, registerEmbeds } from "./embed";
 import { defaultColumns, t } from "./i18n";
+import { readSettings, Settings, SettingsTab } from "./settings";
 import { BoardView, VIEW_TYPE } from "./view";
 
 export default class MeinysKanban extends Plugin {
+	settings: Settings = { columns: null };
 	/** Tabs in which the user explicitly wants to see this file as Markdown */
 	private asMarkdown = new WeakMap<WorkspaceLeaf, string>();
 	private switching = new WeakSet<WorkspaceLeaf>();
 
+	/** Columns for new boards */
+	columns() { return this.settings.columns ?? defaultColumns(); }
+
+	private async loadSettings() { this.settings = readSettings(await this.loadData()); }
+
+	/** Changed on another device (sync) */
+	async onExternalSettingsChange() { await this.loadSettings(); }
+
 	async onload() {
+		await this.loadSettings();
+		this.addSettingTab(new SettingsTab(this.app, this));
 		this.registerView(VIEW_TYPE, (leaf) => new BoardView(leaf, (l, path) => this.showMarkdown(l, path)));
 		this.addRibbonIcon("square-kanban", t.newBoard, () => void this.create());
 		this.addCommand({ id: "create", name: t.cmdCreate, callback: () => void this.create() });
@@ -36,10 +48,10 @@ export default class MeinysKanban extends Plugin {
 			editorCallback: (editor) => {
 				const { line, ch } = editor.getCursor();
 				const before = editor.getLine(line).slice(0, ch).trim() ? "\n\n" : "";
-				editor.replaceSelection(`${before}\`\`\`kanban\n${newColumns(defaultColumns())}\`\`\`\n\n`);
+				editor.replaceSelection(`${before}\`\`\`kanban\n${newColumns(this.columns())}\`\`\`\n\n`);
 			},
 		});
-		registerCodeBlocks(this);
+		registerCodeBlocks(this, () => this.columns());
 		registerEmbeds(this);
 		this.registerEvent(this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
 			if (file instanceof TFolder) {
@@ -103,7 +115,7 @@ export default class MeinysKanban extends Plugin {
 				path = normalizePath(`${parent.path}/Kanban${n ? ` ${n}` : ""}.md`);
 				n++;
 			} while (this.app.vault.getAbstractFileByPath(path));
-			const file = await this.app.vault.create(path, newBoard(defaultColumns()));
+			const file = await this.app.vault.create(path, newBoard(this.columns()));
 			await this.app.workspace.getLeaf("tab").setViewState({ type: VIEW_TYPE, state: { file: file.path }, active: true });
 		} catch (e) {
 			console.error(e);

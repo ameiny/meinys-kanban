@@ -26,7 +26,8 @@ export function isBoard(source: string): boolean {
 
 export const newCard = (text: string): Card => ({ marker: "-", check: null, text, indent: "\t" });
 
-export const newColumns = (titles: string[]): string => titles.map((t) => `## ${t}\n`).join("\n");
+/** Titles without a name are left out */
+export const newColumns = (titles: string[]): string => titles.filter((t) => withoutColor(t).trim()).map((t) => `## ${t}\n`).join("\n");
 export const newBoard = (titles: string[]): string => `---\nkanban: true\n---\n\n${newColumns(titles)}`;
 
 export function parse(source: string): Board {

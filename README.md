@@ -8,6 +8,7 @@ Simple Kanban boards for [Obsidian](https://obsidian.md), stored as plain Markdo
 - Subtasks with progress on every card
 - Priorities and tags for cards, colors for columns
 - Use boards inside other notes, fully editable
+- Choose the columns new boards start with
 - English and German
 - Your boards stay readable without the plugin
 - No network access, no telemetry
@@ -32,13 +33,17 @@ Create a board with the Kanban icon in the ribbon, the command **Create new boar
 | Rename, move or delete a column | Column menu, or drag its header to move it |
 | View as Markdown | File icon in the top right, or the command **Toggle between board and Markdown** |
 
+## Settings
+
+Under **Settings > Meinys Kanban** you choose which columns new boards start with: their names, colors and order. Existing boards don't change.
+
 ## Boards inside notes
 
 Embed an existing board with `![[My board]]`, or put a board right into a note with the command **Insert board into note**:
 
 ````markdown
 ```kanban
-## To do %%blue%%
+## To do %%orange%%
 
 - A card
 
@@ -50,7 +55,7 @@ Both can be edited in place.
 
 ## File format
 
-Any note with `kanban: true` in its properties opens as a board. Each `##` heading is a column, each list item is a card. Priority (⏫ high, ⏺️ medium, 🔽 low) and tags (`#tag`) go at the end of a card's first line. The color of a column is a comment after its title, for example `## To do %%blue%%`, which is invisible in reading view. Available: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`.
+Any note with `kanban: true` in its properties opens as a board. Each `##` heading is a column, each list item is a card. Priority (⏫ high, ⏺️ medium, 🔽 low) and tags (`#tag`) go at the end of a card's first line. The color of a column is a comment after its title, for example `## To do %%orange%%`, which is invisible in reading view. Available: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`.
 
 ```markdown
 ---

@@ -64,6 +64,13 @@ const en = {
 	deleteTitle: (title: string) => `Delete "${title}"?`,
 	deleteText: (n: number) => `This also deletes the ${n === 1 ? "card" : `${n} cards`} in this column.`,
 	cancel: "Cancel",
+	startColumns: "Columns of new boards",
+	startColumnsHint: "Every new board starts with these columns. Existing boards don't change.",
+	columnNumber: (n: number) => `Column ${n}`,
+	noColor: "No color",
+	columns: "Columns",
+	noColumns: "New boards start empty.",
+	restoreDefaults: "Restore defaults",
 };
 
 const de: typeof en = {
@@ -76,7 +83,7 @@ const de: typeof en = {
 	openBoard: "Board öffnen",
 	createFailed: "Board konnte nicht erstellt werden: ",
 	saveFailed: "Kanban: Speichern nicht möglich, weil sich die Notiz inzwischen geändert hat. Deine letzte Änderung wurde nicht übernommen.",
-	todo: "Zu erledigen",
+	todo: "Offen",
 	doing: "In Arbeit",
 	done: "Erledigt",
 	untitled: "Ohne Titel",
@@ -129,9 +136,16 @@ const de: typeof en = {
 	deleteTitle: (title) => `„${title}“ löschen?`,
 	deleteText: (n) => `Damit ${n === 1 ? "wird auch die Karte" : `werden auch die ${n} Karten`} in dieser Spalte gelöscht.`,
 	cancel: "Abbrechen",
+	startColumns: "Spalten neuer Boards",
+	startColumnsHint: "Jedes neue Board startet mit diesen Spalten. Vorhandene Boards ändern sich nicht.",
+	columnNumber: (n) => `Spalte ${n}`,
+	noColor: "Keine Farbe",
+	columns: "Spalten",
+	noColumns: "Neue Boards starten leer.",
+	restoreDefaults: "Standard wiederherstellen",
 };
 
 /** Follows Obsidian's own language setting (changing it restarts the app) */
 export const t: typeof en = getLanguage().startsWith("de") ? de : en;
 
-export const defaultColumns = () => [withColor(t.todo, "blue"), withColor(t.doing, "yellow"), withColor(t.done, "green")];
+export const defaultColumns = () => [withColor(t.todo, "orange"), withColor(t.doing, "yellow"), withColor(t.done, "green")];

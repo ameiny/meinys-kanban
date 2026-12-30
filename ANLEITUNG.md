@@ -49,16 +49,20 @@ In Karten funktioniert normales Markdown, auch Links wie `[[Notiz]]`.
 
 Bearbeite dasselbe Board möglichst nicht offline auf zwei Geräten gleichzeitig. Sonst muss Sync die Änderungen zusammenführen, und das Ergebnis kann durcheinander geraten.
 
+## Einstellungen
+
+Unter Einstellungen > Meinys Kanban legst du fest, mit welchen Spalten neue Boards starten: Name, Farbe und Reihenfolge. Vorhandene Boards ändern sich nicht. Voreingestellt sind "Offen" (orange), "In Arbeit" (gelb) und "Erledigt" (grün).
+
 ## Boards in anderen Notizen
 
 Beide Varianten lassen sich direkt in der Notiz bearbeiten:
 
 - **Vorhandenes Board einbetten:** `![[Kanban]]`. Änderungen landen in der Board-Datei.
-- **Board direkt in der Notiz:** Befehl "Board in Notiz einfügen" oder von Hand einen Codeblock mit der Sprache `kanban` anlegen. Ein leerer Block startet mit den drei Standardspalten.
+- **Board direkt in der Notiz:** Befehl "Board in Notiz einfügen" oder von Hand einen Codeblock mit der Sprache `kanban` anlegen. Ein leerer Block startet mit den Spalten aus den Einstellungen.
 
 ````markdown
 ```kanban
-## Offen %%blue%%
+## Offen %%orange%%
 
 - Eine Karte
 
@@ -87,7 +91,7 @@ kanban: true
 ## Erledigt
 ```
 
-`##` ist eine Spalte, ein Listenpunkt eine Karte. Priorität (⏫ hoch, ⏺️ mittel, 🔽 niedrig) und Tags (`#tag`) stehen am Ende der ersten Zeile, du kannst sie also auch einfach mittippen. Die Farbe einer Spalte steht als Kommentar hinter dem Titel, zum Beispiel `## Offen %%blue%%`, und ist in der Leseansicht unsichtbar. Möglich sind `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`. Ohne das Plugin bleiben die Dateien ganz normal lesbar.
+`##` ist eine Spalte, ein Listenpunkt eine Karte. Priorität (⏫ hoch, ⏺️ mittel, 🔽 niedrig) und Tags (`#tag`) stehen am Ende der ersten Zeile, du kannst sie also auch einfach mittippen. Die Farbe einer Spalte steht als Kommentar hinter dem Titel, zum Beispiel `## Offen %%orange%%`, und ist in der Leseansicht unsichtbar. Möglich sind `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`. Ohne das Plugin bleiben die Dateien ganz normal lesbar.
 
 ## Update installieren
 

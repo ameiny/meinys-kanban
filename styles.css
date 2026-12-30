@@ -93,3 +93,12 @@ button.mk-add.mk-add-subtask { width: calc(100% + 8px); height: auto; margin: 8p
 	.mk-card .mk-menu { opacity: 0; }
 	.mk-card:hover > .mk-menu, .mk-subtask:hover > .mk-menu { opacity: 1; }
 }
+.mk-setting-column .mk-dot { display: inline-block; margin-inline-end: 8px; vertical-align: -1px; }
+.mk-setting-column .mk-dot[data-color=""] { background: transparent; }
+.mk-setting-column select { min-width: 125px; } /* so that the names line up */
+/* On phones the name gets the first line, together with the buttons, and the color the second. The dot replaces "Column 1". */
+.is-phone .mk-setting-column .setting-item-info { flex: none; width: 12px; margin: 0; }
+.is-phone .mk-setting-column .setting-item-name { font-size: 0; line-height: 0; }
+.is-phone .mk-setting-column .setting-item-control { flex: 1; flex-wrap: wrap; min-width: 0; }
+.is-phone .mk-setting-column input { flex: 1; width: 0; min-width: 0; }
+.is-phone .mk-setting-column select { order: 1; flex: 1 0 100%; }
