@@ -7,6 +7,8 @@ Simple Kanban boards for [Obsidian](https://obsidian.md), stored as plain Markdo
 - Markdown in cards, including `[[links]]`, nested lists and checkboxes
 - Subtasks with progress on every card
 - Priorities and tags for cards, colors for columns
+- Undo and redo, and an archive for finished cards
+- Link suggestions while typing `[[`
 - Use boards inside other notes, fully editable
 - Choose the columns new boards start with
 - English and German
@@ -26,6 +28,8 @@ Create a board with the Kanban icon in the ribbon, the command **Create new boar
 | Cancel | `Esc` |
 | Move a card | Drag it (hold briefly on mobile), or use its menu |
 | Delete | Card menu |
+| Undo, redo | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` or `Ctrl/Cmd+Y`, or the tab's menu. After deleting or archiving also with the button in the notice |
+| Archive | Card menu, or all cards at once in the column menu. Show the archive in any column menu to bring cards back |
 | Add subtasks | Card menu, `Enter` adds another one |
 | Priority, tags | Card menu |
 | Highlight a tag | Click the tag on a card |
@@ -55,7 +59,9 @@ Both can be edited in place.
 
 ## File format
 
-Any note with `kanban: true` in its properties opens as a board. Each `##` heading is a column, each list item is a card. Priority (⏫ high, ⏺️ medium, 🔽 low) and tags (`#tag`) go at the end of a card's first line. The color of a column is a comment after its title, for example `## To do %%orange%%`, which is invisible in reading view. Available: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`.
+Any note with `kanban: true` in its properties opens as a board. Each `##` heading is a column, each list item is a card. Priority (⏫ high, ⏺️ medium, 🔽 low) and tags (`#tag`) go at the end of a card's first line. The color of a column is a comment after its title, for example `## To do %%orange%%`, which is invisible in reading view. Available colors: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`.
+
+Archived cards are in the last section, whose title ends with `%%archive%%`.
 
 ```markdown
 ---

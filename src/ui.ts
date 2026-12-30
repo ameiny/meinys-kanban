@@ -1,8 +1,10 @@
-import { App, Component, Keymap, MarkdownRenderer, Menu, Modal, Platform, setIcon, Setting } from "obsidian";
+import { App, Component, Keymap, MarkdownRenderer, Menu, Notice, Platform, setIcon } from "obsidian";
 import {
-	addSubtask, Board, Card, changeSubtask, Color, colorOf, COLORS, Column, Meta, newCard, parse, PRIORITIES, readMeta, readSubtasks, serialize, sortCards, Subtask, toGroup, withColor, withoutColor, writeMeta,
+	addSubtask, archiveCards, Board, Card, changeSubtask, Color, colorOf, COLORS, Column, Meta, newCard, parse, PRIORITIES, readMeta, readSubtasks, serialize, sortCards, Subtask, toGroup, withColor, withoutArchive, withoutColor, writeMeta,
 } from "./board";
 import { t } from "./i18n";
+import { LinkSuggest } from "./links";
+import { ConfirmModal, TextModal } from "./modals";
 import Sortable from "./sortable";
 
 /** What is being edited. card === null: new card; column === null: new column; index === null: new subtask */
@@ -17,12 +19,25 @@ export interface BoardHost {
 	save(data: string): void;
 }
 
+/** Earlier and undone versions of the board. Code blocks hand it on, because they get a new BoardUi after every change. */
+class History {
+	undo: string[] = [];
+	redo: string[] = [];
+	notice: Notice | null = null;
+	constructor(public owner: BoardUi) {}
+}
+const MAX_UNDO = 100;
+
 let uiCount = 0;
 
 /** The interactive board. Used by the tab view, by ![[embeds]] and by code blocks. */
 export class BoardUi extends Component {
 	data = "";
-	private board: Board = { preamble: "", columns: [] };
+	private board: Board = parse("");
+	private history = new History(this);
+	private showArchive = false;
+	private ownKeys = false;
+	private suggest: LinkSuggest | null = null;
 	private edit: Edit | null = null;
 	private highlight: string | null = null;
 	private sortables: Sortable[] = [];
@@ -37,7 +52,12 @@ export class BoardUi extends Component {
 		root.dataset.ignoreSwipe = "true";
 	}
 
-	onunload() { this.teardown(); }
+	onunload() {
+		this.teardown();
+		// Later, because a code block's next instance may still take over
+		const { history } = this;
+		window.setTimeout(() => { if (history.owner === this) history.notice?.hide(); }, 1000);
+	}
 
 	/** Continue where a previous instance showing the same data left off, including unfinished input */
 	takeOver(old: BoardUi) {
@@ -45,6 +65,9 @@ export class BoardUi extends Component {
 		this.board = old.board;
 		this.edit = old.edit;
 		this.highlight = old.highlight;
+		this.showArchive = old.showArchive;
+		this.history = old.history;
+		this.history.owner = this;
 		const scroll = old.root.querySelector(".mk-board")?.scrollLeft ?? 0;
 		old.edit = null;
 		this.render();
@@ -53,10 +76,75 @@ export class BoardUi extends Component {
 	}
 
 	/** Draws again, for example once the element has been attached to the page */
-	refocus() { if (this.edit) this.focusInput(); }
+	refocus() {
+		if (this.edit) this.focusInput();
+		else this.keepFocus();
+	}
+
+	/** For boards inside notes: receive undo and redo here, so that they don't end up in the note around the board */
+	listenForKeys() {
+		this.ownKeys = true;
+		this.root.tabIndex = -1;
+		this.registerDomEvent(this.root, "keydown", (e) => {
+			if (!this.handleKey(e)) return;
+			e.preventDefault();
+			e.stopPropagation();
+		});
+		this.registerDomEvent(this.root, "pointerdown", (e) => {
+			if (!Platform.isMobile && !isTextField(e.target)) this.root.focus({ preventScroll: true });
+		});
+	}
+
+	private keepFocus() {
+		const { activeElement, body } = this.root.ownerDocument;
+		if (this.ownKeys && !this.edit && !Platform.isMobile && (!activeElement || activeElement === body)) this.root.focus({ preventScroll: true });
+	}
+
+	/** Returns whether the key was undo or redo */
+	handleKey(e: KeyboardEvent): boolean {
+		if (!Keymap.isModifier(e, "Mod") || e.altKey) return false;
+		const key = e.key.toLowerCase();
+		const redo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey);
+		if (!redo && key !== "z") return false;
+		// While typing, the text field has its own undo
+		const field = isTextField(e.target);
+		if (field && !(this.root.contains(field) && field.hasClass("mk-input") && field.dataset.typed === undefined)) return false;
+		this.step(redo ? "redo" : "undo");
+		return true;
+	}
+
+	canStep(to: "undo" | "redo") { return this.history[to].length > 0; }
+
+	step(to: "undo" | "redo") {
+		this.commit();
+		const { history } = this;
+		const data = history[to].pop();
+		if (data === undefined) return;
+		history[to === "undo" ? "redo" : "undo"].push(this.data);
+		history.notice?.hide();
+		this.data = data;
+		this.board = parse(data);
+		this.render();
+		this.keepFocus();
+		this.host.save(data);
+	}
+
+	private newHistory() {
+		this.history.notice?.hide();
+		this.history = new History(this);
+	}
+
+	private offerUndo(message: string) {
+		const { history } = this;
+		history.notice = new Notice(createFragment((f) => {
+			f.createSpan({ text: message });
+			f.createEl("button", { cls: "mk-undo", text: t.undo }).addEventListener("click", () => history.owner.step("undo"));
+		}), 8000);
+	}
 
 	setData(data: string, clear: boolean) {
 		const old = this.board;
+		if (clear || data !== this.data) this.newHistory(); // undoing would revert what was changed elsewhere
 		this.data = data;
 		this.board = parse(data);
 		if (clear) this.edit = null;
@@ -66,19 +154,22 @@ export class BoardUi extends Component {
 
 	clear() {
 		this.edit = null;
-		this.board = { preamble: "", columns: [] };
+		this.board = parse("");
+		this.showArchive = false;
+		this.newHistory();
 	}
 
 	/** File changed externally (sync) while typing: carry the input over to the new board */
 	private relocate(edit: Edit, old: Board): Edit {
-		const oldIndex = edit.column ? old.columns.indexOf(edit.column) : -1;
+		const columns = allColumns(this.board);
+		const oldIndex = edit.column ? allColumns(old).indexOf(edit.column) : -1;
 		const title = edit.column && withoutColor(edit.column.title);
-		const at = this.board.columns[oldIndex];
-		const column = (at && withoutColor(at.title) === title ? at : this.board.columns.find((c) => withoutColor(c.title) === title)) ?? null;
+		const at = columns[oldIndex];
+		const column = (at && withoutColor(at.title) === title ? at : columns.find((c) => withoutColor(c.title) === title)) ?? null;
 		if (edit.kind === "column") return { ...edit, column };
 		const original = edit.card;
 		if (original) {
-			for (const c of [...(column ? [column] : []), ...this.board.columns]) {
+			for (const c of [...(column ? [column] : []), ...columns]) {
 				const card = c.cards.find((x) => x.text === original.text);
 				if (card) return { ...edit, column: c, card };
 			}
@@ -86,7 +177,7 @@ export class BoardUi extends Component {
 				// The card itself has changed: keep the input at the same subtask, or add it as a new one
 				const titleOf = (x: Card) => readMeta(x.text).body.split("\n")[0];
 				const name = edit.index === null ? null : readSubtasks(original.text).subtasks[edit.index]?.title;
-				for (const c of [...(column ? [column] : []), ...this.board.columns]) {
+				for (const c of [...(column ? [column] : []), ...columns]) {
 					const card = c.cards.find((x) => x.marker && titleOf(x) === titleOf(original));
 					if (!card) continue;
 					const index = readSubtasks(card.text).subtasks.findIndex((s) => s.title === name);
@@ -100,11 +191,22 @@ export class BoardUi extends Component {
 			: { kind: "column", column: null, draft: edit.draft };
 	}
 
-	private changed() {
+	/** With a message, a notice offers to undo the change */
+	private changed(message?: string) {
+		const before = this.data;
 		// Always save colors the same way, even if they were typed as an emoji
 		for (const c of this.board.columns) c.title = withColor(c.title, colorOf(c.title));
 		this.data = serialize(this.board);
+		const { history } = this;
+		if (this.data !== before) {
+			history.undo.push(before);
+			if (history.undo.length > MAX_UNDO) history.undo.shift();
+			history.redo = [];
+			history.notice?.hide();
+		}
 		this.render();
+		this.keepFocus();
+		if (message) this.offerUndo(message);
 		this.host.save(this.data); // right away, since mobile systems may suspend the app at any time
 	}
 
@@ -140,7 +242,10 @@ export class BoardUi extends Component {
 	commit() {
 		if (!this.edit) return;
 		if (this.apply()) this.changed();
-		else this.render();
+		else {
+			this.render();
+			this.keepFocus();
+		}
 	}
 
 	private startEdit(edit: Edit) {
@@ -155,6 +260,8 @@ export class BoardUi extends Component {
 	private teardown() {
 		this.sortables.forEach((s) => s.destroy());
 		this.sortables = [];
+		this.suggest?.close();
+		this.suggest = null;
 		if (this.rendered) this.removeChild(this.rendered);
 		this.rendered = null;
 	}
@@ -170,13 +277,13 @@ export class BoardUi extends Component {
 
 		const boardEl = root.createDiv("mk-board");
 		const columnsEl = boardEl.createDiv("mk-columns");
-		this.board.columns.forEach((c, i) => this.renderColumn(columnsEl, c, i));
+		this.shownColumns().forEach((c, i) => this.renderColumn(columnsEl, c, i));
 		this.renderNewColumn(boardEl);
 
 		this.sortables.push(Sortable.create(columnsEl, {
 			...this.dragOptions(),
 			handle: ".mk-column-head",
-			draggable: ".mk-column",
+			draggable: ".mk-column:not(.mk-archive)",
 			filter: ".mk-input, .clickable-icon",
 			preventOnFilter: false,
 			onEnd: (e) => {
@@ -192,6 +299,8 @@ export class BoardUi extends Component {
 		this.rendering = false;
 		this.focusInput();
 	}
+
+	private shownColumns() { return this.showArchive ? allColumns(this.board) : this.board.columns; }
 
 	private focusInput() {
 		const input = this.root.querySelector<HTMLTextAreaElement>(".mk-input");
@@ -225,7 +334,15 @@ export class BoardUi extends Component {
 		const color = colorOf(column.title);
 		if (color) el.dataset.color = color;
 		const head = el.createDiv("mk-column-head");
-		if (this.edit?.kind === "column" && this.edit.column === column) this.renderInput(head, t.columnName);
+		const archive = column === this.board.archive;
+		if (archive) {
+			el.addClass("mk-archive");
+			setIcon(head.createDiv("mk-archive-icon"), "archive");
+			head.createDiv({ cls: "mk-column-title", text: withoutArchive(column.title) || t.archive });
+			head.createSpan({ cls: "mk-count", text: String(column.cards.length) });
+			this.iconButton(head, "more-vertical", t.columnMenu, (e) => this.archiveMenu(e, column));
+		}
+		else if (this.edit?.kind === "column" && this.edit.column === column) this.renderInput(head, t.columnName);
 		else {
 			if (color) head.createSpan({ cls: "mk-dot", attr: { "data-color": color } });
 			const title = head.createDiv({ cls: "mk-column-title", text: withoutColor(column.title) || t.untitled });
@@ -244,8 +361,9 @@ export class BoardUi extends Component {
 			filter: ".mk-input, .clickable-icon, .mk-check, .mk-done, .mk-group, .mk-add-subtask",
 			preventOnFilter: false,
 			onEnd: (e) => {
-				const from = this.board.columns[Number(e.from.dataset.column)];
-				const to = this.board.columns[Number(e.to.dataset.column)];
+				const columns = this.shownColumns();
+				const from = columns[Number(e.from.dataset.column)];
+				const to = columns[Number(e.to.dataset.column)];
 				if (!from || !to || e.oldDraggableIndex === undefined || e.newDraggableIndex === undefined) return;
 				if (from === to && e.oldDraggableIndex === e.newDraggableIndex) return;
 				const [moved] = from.cards.splice(e.oldDraggableIndex, 1);
@@ -255,6 +373,7 @@ export class BoardUi extends Component {
 		}));
 
 		const foot = el.createDiv("mk-column-foot");
+		if (archive) return;
 		if (this.edit?.kind === "card" && this.edit.column === column && !this.edit.card) this.renderInput(foot, t.newCard);
 		else {
 			const add = foot.createEl("button", { cls: "mk-add", text: t.addCard });
@@ -352,7 +471,7 @@ export class BoardUi extends Component {
 			this.iconButton(row, "x", t.deleteSubtask, () => {
 				this.apply(); // first, because this changes the numbering
 				card.text = changeSubtask(card.text, index, null);
-				this.changed();
+				this.changed(t.subtaskDeleted);
 			});
 		});
 		if (adding) {
@@ -385,7 +504,9 @@ export class BoardUi extends Component {
 		parent.addClass("mk-editing");
 		const input = parent.createEl("textarea", { cls: "mk-input", attr: { placeholder, rows: "1" } });
 		input.value = edit.draft;
+		if (edit.kind !== "column") this.suggest = new LinkSuggest(this.app, input, this.host.sourcePath());
 		input.addEventListener("input", () => {
+			input.dataset.typed = "";
 			edit.draft = input.value;
 			this.grow(input);
 		});
@@ -405,6 +526,7 @@ export class BoardUi extends Component {
 				e.stopPropagation();
 				this.edit = null;
 				this.render();
+				this.keepFocus();
 			} else if (e.key === "Enter" && !e.shiftKey && (!Platform.isMobile || edit.kind !== "card")) {
 				e.preventDefault();
 				submit(true);
@@ -469,11 +591,37 @@ export class BoardUi extends Component {
 			}));
 		}
 		menu.addSeparator();
+		if (column !== this.board.archive) menu.addItem((i) => i.setTitle(t.archiveCard).setIcon("archive").onClick(() => this.archive(column, [card])));
 		menu.addItem((i) => i.setTitle(t.delete).setIcon("trash-2").setWarning(true).onClick(() => {
 			const at = column.cards.indexOf(card);
 			if (at < 0) return;
 			column.cards.splice(at, 1);
-			this.changed();
+			this.changed(t.cardDeleted);
+		}));
+		menu.showAtMouseEvent(e);
+	}
+
+	private archive(column: Column, cards: Card[]) {
+		archiveCards(this.board, column, cards, t.archive);
+		this.changed(t.archived(cards.length));
+	}
+
+	private toggleArchive() {
+		this.showArchive = !this.showArchive;
+		this.render();
+		const board = this.root.querySelector(".mk-board");
+		if (this.showArchive && board) board.scrollLeft = board.scrollWidth;
+	}
+
+	private archiveMenu(e: MouseEvent, archive: Column) {
+		const menu = new Menu();
+		menu.addItem((i) => i.setTitle(t.hideArchive).setIcon("eye-off").onClick(() => this.toggleArchive()));
+		menu.addSeparator();
+		menu.addItem((i) => i.setTitle(t.emptyArchive).setIcon("trash-2").setWarning(true).onClick(() => {
+			new ConfirmModal(this.app, t.emptyArchiveTitle, t.deleteText(archive.cards.length), () => {
+				this.board.archive = null;
+				this.changed(t.archiveEmptied);
+			}).open();
 		}));
 		menu.showAtMouseEvent(e);
 	}
@@ -509,8 +657,17 @@ export class BoardUi extends Component {
 				.onClick(() => this.setMeta(card, { groups: has ? mine.filter((g) => g !== group) : [...mine, group] })));
 		}
 		menu.addSeparator();
-		menu.addItem((i) => i.setTitle(t.newGroup + "…").setIcon("plus").onClick(() => new GroupModal(this.app, (group) => {
-			if (!mine.includes(group)) this.setMeta(card, { groups: [...mine, group] });
+		menu.addItem((i) => i.setTitle(t.newGroup + "…").setIcon("plus").onClick(() => new TextModal(this.app, {
+			title: t.newGroup,
+			label: t.newGroup,
+			placeholder: t.newGroupHint,
+			error: t.newGroupError,
+			button: t.add,
+			submit: (value) => {
+				const group = toGroup(value);
+				if (group && !mine.includes(group)) this.setMeta(card, { groups: [...mine, group] });
+				return !!group;
+			},
 		}).open()));
 		this.showSubMenu(menu, e);
 	}
@@ -554,6 +711,13 @@ export class BoardUi extends Component {
 				}));
 			}
 		}
+		const archived = this.board.archive?.cards.length;
+		if (column.cards.length || archived) menu.addSeparator();
+		if (column.cards.length) menu.addItem((i) => i.setTitle(t.archiveAll).setIcon("archive").onClick(() => this.archive(column, column.cards)));
+		if (archived) {
+			menu.addItem((i) => i.setTitle(this.showArchive ? t.hideArchive : t.showArchive(archived)).setIcon(this.showArchive ? "eye-off" : "eye")
+				.onClick(() => this.toggleArchive()));
+		}
 		menu.addSeparator();
 		if (at > 0) menu.addItem((i) => i.setTitle(t.moveLeft).setIcon("arrow-left").onClick(() => move(-1)));
 		if (at < this.board.columns.length - 1) menu.addItem((i) => i.setTitle(t.moveRight).setIcon("arrow-right").onClick(() => move(1)));
@@ -563,52 +727,19 @@ export class BoardUi extends Component {
 				const index = this.board.columns.indexOf(column);
 				if (index < 0) return;
 				this.board.columns.splice(index, 1);
-				this.changed();
+				this.changed(t.columnDeleted);
 			};
-			if (column.cards.length) new ConfirmModal(this.app, column, remove).open();
+			if (column.cards.length) new ConfirmModal(this.app, t.deleteTitle(withoutColor(column.title) || t.untitled), t.deleteText(column.cards.length), remove).open();
 			else remove();
 		}));
 		menu.showAtMouseEvent(e);
 	}
 }
 
-class ConfirmModal extends Modal {
-	constructor(app: App, private column: Column, private confirm: () => void) { super(app); }
+const allColumns = (board: Board): Column[] => [...board.columns, ...(board.archive ? [board.archive] : [])];
 
-	onOpen() {
-		const n = this.column.cards.length;
-		this.titleEl.setText(t.deleteTitle(withoutColor(this.column.title) || t.untitled));
-		this.contentEl.createEl("p", { text: t.deleteText(n) });
-		const row = this.contentEl.createDiv("modal-button-container");
-		row.createEl("button", { text: t.delete, cls: "mod-warning" }).addEventListener("click", () => {
-			this.close();
-			this.confirm();
-		});
-		row.createEl("button", { text: t.cancel }).addEventListener("click", () => this.close());
-	}
-}
-
-class GroupModal extends Modal {
-	constructor(app: App, private submit: (group: string) => void) { super(app); }
-
-	onOpen() {
-		this.titleEl.setText(t.newGroup);
-		let value = "";
-		const done = () => {
-			const group = toGroup(value);
-			if (!group) return;
-			this.close();
-			this.submit(group);
-		};
-		new Setting(this.contentEl).setName(t.newGroup).setDesc(t.newGroupHint).addText((text) => {
-			text.onChange((v) => (value = v));
-			text.inputEl.addEventListener("keydown", (e) => {
-				if (e.key !== "Enter" || e.isComposing) return;
-				e.preventDefault();
-				done();
-			});
-			window.setTimeout(() => text.inputEl.focus());
-		});
-		new Setting(this.contentEl).addButton((b) => b.setButtonText(t.add).setCta().onClick(done));
-	}
+/** The element if text can be typed into it */
+function isTextField(target: EventTarget | null): HTMLElement | null {
+	const el = target as HTMLElement | null;
+	return el && (el.isContentEditable || el.matches?.("textarea, input:not([type='checkbox'])")) ? el : null;
 }

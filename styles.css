@@ -102,3 +102,11 @@ button.mk-add.mk-add-subtask { width: calc(100% + 8px); height: auto; margin: 8p
 .is-phone .mk-setting-column .setting-item-control { flex: 1; flex-wrap: wrap; min-width: 0; }
 .is-phone .mk-setting-column input { flex: 1; width: 0; min-width: 0; }
 .is-phone .mk-setting-column select { order: 1; flex: 1 0 100%; }
+.meinys-kanban:focus { outline: none; }
+.mk-archive { border-style: dashed; }
+.mk-archive-icon { display: flex; color: var(--text-muted); --icon-size: var(--icon-s); }
+.mk-undo { margin-inline-start: 12px; }
+body:not(.is-phone) .mk-text-modal { width: 360px; }
+.mk-text-modal input { width: 100%; }
+.mk-error { margin-top: 8px; white-space: pre-line; color: var(--text-error); font-size: var(--font-ui-smaller); }
+.mk-error:empty { display: none; }

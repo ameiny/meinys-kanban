@@ -1,4 +1,4 @@
-import { Menu, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
+import { Menu, Scope, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
 import { t } from "./i18n";
 import { BoardUi } from "./ui";
 
@@ -17,6 +17,11 @@ export class BoardView extends TextFileView {
 				void this.save();
 			},
 		}));
+		this.scope = new Scope(this.app.scope);
+		const onKey = (e: KeyboardEvent) => (this.ui.handleKey(e) ? false : undefined);
+		this.scope.register(["Mod"], "z", onKey);
+		this.scope.register(["Mod", "Shift"], "z", onKey);
+		this.scope.register(["Mod"], "y", onKey);
 	}
 
 	getViewType() { return VIEW_TYPE; }
@@ -35,6 +40,9 @@ export class BoardView extends TextFileView {
 
 	onPaneMenu(menu: Menu, source: string) {
 		super.onPaneMenu(menu, source);
+		for (const [to, icon] of [["undo", "undo-2"], ["redo", "redo-2"]] as const) {
+			menu.addItem((i) => i.setTitle(t[to]).setIcon(icon).setSection("pane").setDisabled(!this.ui.canStep(to)).onClick(() => this.ui.step(to)));
+		}
 		menu.addItem((i) => i.setTitle(t.openAsMarkdown).setIcon("file-text").setSection("pane").onClick(() => this.toMarkdown()));
 	}
 

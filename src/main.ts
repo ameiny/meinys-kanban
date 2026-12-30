@@ -1,7 +1,8 @@
 import { MarkdownView, Notice, normalizePath, Plugin, TAbstractFile, TFile, TFolder, ViewState, WorkspaceLeaf } from "obsidian";
-import { isBoard, newBoard, newColumns } from "./board";
+import { isBoard, isFileName, newBoard, newColumns } from "./board";
 import { registerCodeBlocks, registerEmbeds } from "./embed";
 import { defaultColumns, t } from "./i18n";
+import { TextModal } from "./modals";
 import { readSettings, Settings, SettingsTab } from "./settings";
 import { BoardView, VIEW_TYPE } from "./view";
 
@@ -23,8 +24,8 @@ export default class MeinysKanban extends Plugin {
 		await this.loadSettings();
 		this.addSettingTab(new SettingsTab(this.app, this));
 		this.registerView(VIEW_TYPE, (leaf) => new BoardView(leaf, (l, path) => this.showMarkdown(l, path)));
-		this.addRibbonIcon("square-kanban", t.newBoard, () => void this.create());
-		this.addCommand({ id: "create", name: t.cmdCreate, callback: () => void this.create() });
+		this.addRibbonIcon("square-kanban", t.newBoard, () => this.create());
+		this.addCommand({ id: "create", name: t.cmdCreate, callback: () => this.create() });
 		this.addCommand({
 			id: "toggle",
 			name: t.cmdToggle,
@@ -56,7 +57,7 @@ export default class MeinysKanban extends Plugin {
 		this.registerEvent(this.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
 			if (file instanceof TFolder) {
 				menu.addItem((i) => i.setTitle(t.newBoard).setIcon("square-kanban").setSection("action-primary")
-					.onClick(() => void this.create(file)));
+					.onClick(() => this.create(file)));
 			} else if (leaf?.view instanceof MarkdownView && file instanceof TFile && isBoard(leaf.view.getViewData())) {
 				menu.addItem((i) => i.setTitle(t.openAsBoard).setIcon("square-kanban").setSection("pane")
 					.onClick(() => void this.showBoard(leaf, file.path)));
@@ -105,16 +106,33 @@ export default class MeinysKanban extends Plugin {
 		return this.setView(leaf, "markdown", path);
 	}
 
-	private async create(folder?: TAbstractFile) {
+	/** The name, with a number if it is taken */
+	private freeName(parent: TFolder, name: string) {
+		let free = name;
+		for (let n = 1; this.app.vault.getAbstractFileByPath(normalizePath(`${parent.path}/${free}.md`)); n++) free = `${name} ${n}`;
+		return free;
+	}
+
+	private create(folder?: TAbstractFile) {
+		const active = this.app.workspace.getActiveFile();
+		const parent = folder instanceof TFolder ? folder : this.app.fileManager.getNewFileParent(active?.path ?? "");
+		new TextModal(this.app, {
+			title: t.newBoard,
+			label: t.boardName,
+			error: t.boardNameError,
+			button: t.create,
+			value: this.freeName(parent, "Kanban"),
+			submit: (name) => {
+				if (!isFileName(name)) return false;
+				void this.createFile(parent, name);
+				return true;
+			},
+		}).open();
+	}
+
+	private async createFile(parent: TFolder, name: string) {
 		try {
-			const active = this.app.workspace.getActiveFile();
-			const parent = folder instanceof TFolder ? folder : this.app.fileManager.getNewFileParent(active?.path ?? "");
-			let path: string;
-			let n = 0;
-			do {
-				path = normalizePath(`${parent.path}/Kanban${n ? ` ${n}` : ""}.md`);
-				n++;
-			} while (this.app.vault.getAbstractFileByPath(path));
+			const path = normalizePath(`${parent.path}/${this.freeName(parent, name)}.md`);
 			const file = await this.app.vault.create(path, newBoard(this.columns()));
 			await this.app.workspace.getLeaf("tab").setViewState({ type: VIEW_TYPE, state: { file: file.path }, active: true });
 		} catch (e) {

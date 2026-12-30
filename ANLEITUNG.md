@@ -33,6 +33,10 @@ Die Schalter heißen hier wie in der englischen Oberfläche, auf Deutsch sind si
 | Abbrechen | Esc |
 | Karte verschieben | ziehen (auf dem Handy vorher kurz halten) oder über das Drei-Punkte-Menü |
 | Löschen | Drei-Punkte-Menü der Karte |
+| Rückgängig machen | Strg+Z, oder nach dem Löschen und Archivieren der Knopf im Hinweis oben rechts |
+| Wiederherstellen | Strg+Umschalt+Z oder Strg+Y. Beides steht auch im Drei-Punkte-Menü des Tabs |
+| Archivieren | Drei-Punkte-Menü der Karte, oder alle auf einmal über das Menü der Spalte |
+| Archiv ansehen | Drei-Punkte-Menü einer Spalte > Archiv anzeigen. Von dort lassen sich Karten zurückziehen |
 | Priorität | Drei-Punkte-Menü der Karte > Priorität |
 | Teilaufgaben | Drei-Punkte-Menü der Karte > Teilaufgabe hinzufügen, Enter legt gleich die nächste an |
 | Teilaufgabe ändern | anklicken zum Bearbeiten, Kreuz zum Löschen. Umsortieren geht über das Bearbeiten der ganzen Karte |
@@ -45,7 +49,9 @@ Die Schalter heißen hier wie in der englischen Oberfläche, auf Deutsch sind si
 
 Das Plugin nutzt die Sprache von Obsidian: Deutsch, sonst Englisch.
 
-In Karten funktioniert normales Markdown, auch Links wie `[[Notiz]]`.
+In Karten funktioniert normales Markdown, auch Links wie `[[Notiz]]`. Nach `[[` schlägt das Plugin passende Notizen vor.
+
+Rückgängig machen geht, solange das Board offen ist. Ändert sich die Datei von außen, zum Beispiel durch Sync, beginnt es von vorn.
 
 Bearbeite dasselbe Board möglichst nicht offline auf zwei Geräten gleichzeitig. Sonst muss Sync die Änderungen zusammenführen, und das Ergebnis kann durcheinander geraten.
 
@@ -91,7 +97,7 @@ kanban: true
 ## Erledigt
 ```
 
-`##` ist eine Spalte, ein Listenpunkt eine Karte. Priorität (⏫ hoch, ⏺️ mittel, 🔽 niedrig) und Tags (`#tag`) stehen am Ende der ersten Zeile, du kannst sie also auch einfach mittippen. Die Farbe einer Spalte steht als Kommentar hinter dem Titel, zum Beispiel `## Offen %%orange%%`, und ist in der Leseansicht unsichtbar. Möglich sind `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`. Ohne das Plugin bleiben die Dateien ganz normal lesbar.
+`##` ist eine Spalte, ein Listenpunkt eine Karte. Priorität (⏫ hoch, ⏺️ mittel, 🔽 niedrig) und Tags (`#tag`) stehen am Ende der ersten Zeile, du kannst sie also auch einfach mittippen. Die Farbe einer Spalte steht als Kommentar hinter dem Titel, zum Beispiel `## Offen %%orange%%`, und ist in der Leseansicht unsichtbar. Möglich sind `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown`, `gray`, `white`, `black`. Archivierte Karten stehen im letzten Abschnitt, dessen Titel auf `%%archive%%` endet. Ohne das Plugin bleiben die Dateien ganz normal lesbar.
 
 ## Update installieren
 

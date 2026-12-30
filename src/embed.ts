@@ -19,6 +19,7 @@ class BoardBlock extends MarkdownRenderChild {
 			sourcePath: () => ctx.sourcePath,
 			save: (data) => this.save(data.trimEnd()),
 		}));
+		this.ui.listenForKeys();
 	}
 
 	onload() {
@@ -118,6 +119,7 @@ class BoardEmbed extends Component {
 			sourcePath: () => file.path,
 			save: (data) => this.save(data),
 		}));
+		this.ui.listenForKeys();
 	}
 
 	onload() {

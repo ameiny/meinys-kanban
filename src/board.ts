@@ -10,7 +10,12 @@ export interface Card {
 	indent: string;
 }
 export interface Column { title: string; cards: Card[] }
-export interface Board { preamble: string; columns: Column[] }
+export interface Board {
+	preamble: string;
+	columns: Column[];
+	/** Hidden on the board; the last section of the file */
+	archive: Column | null;
+}
 
 const FRONTMATTER = /^---[ \t]*\n(?:([\s\S]*?)\n)?---[ \t]*(?:\n|$)/;
 const ITEM = /^([-*+])(?:[ \t]+(?:\[(.)\](?:[ \t]+|$))?|$)(.*)$/;
@@ -25,6 +30,9 @@ export function isBoard(source: string): boolean {
 }
 
 export const newCard = (text: string): Card => ({ marker: "-", check: null, text, indent: "\t" });
+
+/** Whether a note can have this name, on all systems and with links still working */
+export const isFileName = (name: string): boolean => /^[^.\\/:*?"<>|#^[\]][^\\/:*?"<>|#^[\]]*$/.test(name);
 
 /** Titles without a name are left out */
 export const newColumns = (titles: string[]): string => titles.filter((t) => withoutColor(t).trim()).map((t) => `## ${t}\n`).join("\n");
@@ -87,7 +95,12 @@ export function parse(source: string): Board {
 		}
 		blanks = 0;
 	}
-	return { preamble: fm + preamble.join("\n"), columns };
+	const archived = columns.filter((c) => ARCHIVE.test(c.title));
+	return {
+		preamble: fm + preamble.join("\n"),
+		columns: columns.filter((c) => !archived.includes(c)),
+		archive: archived.length ? { title: archived[0].title, cards: archived.flatMap((c) => c.cards) } : null,
+	};
 }
 
 function cardToMarkdown(card: Card): string {
@@ -100,7 +113,7 @@ function cardToMarkdown(card: Card): string {
 export function serialize(board: Board): string {
 	const parts: string[] = [];
 	if (board.preamble.trim()) parts.push(board.preamble.trimEnd());
-	for (const column of board.columns) {
+	for (const column of [...board.columns, ...(board.archive?.cards.length ? [board.archive] : [])]) {
 		parts.push(`## ${column.title}`.trimEnd());
 		let list: string[] = [];
 		const flush = () => {
@@ -218,6 +231,19 @@ export function changeSubtask(text: string, index: number, change: { title?: str
 		lines.splice(sub.start, sub.end - sub.start);
 	}
 	return lines.join("\n").trimEnd();
+}
+
+// ---------- Archive ----------
+
+// A column marked with a comment after its title: "## Archive %%archive%%"
+const ARCHIVE = /[ \t]*%%[ \t]*archive[ \t]*%%[ \t]*$/;
+export const withoutArchive = (title: string): string => title.replace(ARCHIVE, "");
+
+/** Moves cards to the archive, the newest ones come first */
+export function archiveCards(board: Board, column: Column, cards: Card[], title: string) {
+	board.archive ??= { title: `${title} %%archive%%`, cards: [] };
+	column.cards = column.cards.filter((c) => !cards.includes(c));
+	board.archive.cards.unshift(...cards);
 }
 
 // ---------- Column colors ----------

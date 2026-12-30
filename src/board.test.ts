@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-	addSubtask, changeSubtask, colorOf, isBoard, newBoard, newCard, newColumns, parse, readMeta, readSubtasks, replaceBlock, serialize, sortCards, toGroup, withColor, withoutColor, writeMeta,
+	addSubtask, archiveCards, changeSubtask, colorOf, isBoard, isFileName, newBoard, newCard, newColumns, parse, readMeta, readSubtasks, replaceBlock, serialize, sortCards, toGroup, withColor, withoutColor, writeMeta,
 } from "./board";
 
 const NEW_BOARD = newBoard(["To do %%blue%%", "In progress %%yellow%%", "Done %%green%%"]);
@@ -145,4 +145,25 @@ void test("subtasks survive saving as an indented list", () => {
 void test("new boards leave out columns without a name", () => {
 	assert.equal(newColumns(["Offen %%orange%%", "", "%%red%%", "Done"]), "## Offen %%orange%%\n\n## Done\n");
 	assert.equal(isBoard(newBoard([])), true);
+});
+
+void test("archive is kept as the last section", () => {
+	const b = parse("## A\n\n- 1\n- 2\n- 3\n\n## B\n");
+	const [a] = b.columns;
+	archiveCards(b, a, [a.cards[1]], "Archive");
+	archiveCards(b, a, a.cards, "Ignored");
+	const text = "## A\n\n## B\n\n## Archive %%archive%%\n\n- 1\n- 3\n- 2\n";
+	assert.equal(serialize(b), text);
+	const again = parse(text);
+	assert.deepEqual([again.columns.length, again.archive?.cards.length], [2, 3]);
+	assert.equal(serialize(again), text);
+});
+void test("several archives are merged, an empty one disappears", () => {
+	assert.equal(serialize(parse("## X %%archive%%\n\n- 1\n\n## A\n\n## Y %% archive %%\n\n- 2\n")), "## A\n\n## X %%archive%%\n\n- 1\n- 2\n");
+	assert.equal(serialize(parse("## A\n\n## X %%archive%%\n")), "## A\n");
+	assert.equal(parse("## Archive\n").archive, null);
+});
+void test("file names", () => {
+	for (const name of ["Kanban", "Café 2.0", "ä (1)", "a"]) assert.ok(isFileName(name), name);
+	for (const name of ["", ".a", "a/b", "a\\b", "a:b", "a#b", "[a]", "a|b", "what?"]) assert.ok(!isFileName(name), name);
 });
